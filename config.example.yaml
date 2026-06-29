@@ -1,0 +1,37 @@
+name: "Team 1234 — 2025 Engineering Notebook"
+logoWordmark: "Toasty" # bold word in header logo lockup
+teamLabel: "TEAM 1234 | Brave Little Toasters" # eyebrow text above chapter titles
+year: "2025"
+logo: assets/images/logo.png
+model: assets/models/robot.glb
+template: default
+facing: NW
+elevation: UPPER
+annotations:
+  - label: "Powerful Drivetrain"
+    description: "Allows rapid repositioning"
+    position: 3
+
+chapters:
+  - Mechanical:
+      sections:
+        - Drivetrain: # title of this section
+            id: drivebase #anchor id
+            displayedNodes: ["Drivebase"]
+            facing: N
+            elevation: UPPER
+            annotations:
+              - label: "6WD"
+                description: "Four Kraken X44s"
+                position: 11
+            images:
+              - src: assets/images/drivetrain_front.jpg
+                title: "Gearbox Assembly"
+                description: "Exploded view of the gearbox"
+            features:
+              - |
+                Test Content
+                > First stuff
+              - |
+                Second Feature
+                > Some more neat stuff

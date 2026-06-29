@@ -1,0 +1,156 @@
+name: "Team 6989 — 2026 Rebuilt Technical Binder"
+logoWordmark: "Bailey" # bold word in header logo lockup
+teamLabel: "TEAM 6989 | Kaiser" # eyebrow text above chapter titles
+year: "2026"
+logo: assets/images/kaiserLogo.webp
+model: assets/models/Bailey2026.glb
+template: default
+facing: NW
+elevation: UPPER
+annotations:
+  - label: Intake
+    description: Fast and durable intake mechanism
+    position: 2
+    node: "BAILEY düzgün assembly (bitmedi) v4"
+  - label: Shooter
+    description: 8 bps fixed shooter
+    position: 7
+    node: "BAILEY düzgün assembly (bitmedi) v4"
+  - label: Hopper
+    description: Expanding hopper with an average capacity to hold 65 balls.
+    position: 4
+    node: "BAILEY düzgün assembly (bitmedi) v4"
+  - label: Magazine 
+    description: High-speed magazine
+    position: 11
+    node: "BAILEY düzgün assembly (bitmedi) v4"
+  - label: Indexer
+    description: Compact and well-packaged fast roller indexer
+    position: 9
+    node: "BAILEY düzgün assembly (bitmedi) v4"
+
+
+chapters:
+  - Drivebase:
+      sections:
+        - Overview:
+            id: chassis-overview
+            displayedNodes: ["Şase v29:1"]
+            facing: N
+            elevation: BOTTOM
+            side: left
+            features:
+              - |
+                Fast swerve maximizes maneuverability by allowing us to move **360 degrees** in any direction
+              - |
+                Achieve higher speeds and faster cycles with **L1 swerve** reduction
+              - |
+                Our chassis is heightened intentionally to be able to get **over the bump** with ease.
+              - |
+                We kept the robot’s height as low as possible in order to drive **under the trench**.
+
+  - Intake:
+      sections:
+        - Overview:
+            id: intake_overview
+            displayedNodes: ["ana montaj yeni v23:1"]
+            facing: NW
+            elevation: EYE
+            features:
+              - |
+                Full sized Intake with capability of intaking up to **4 balls at a time**
+              - |
+                **Intake Pivot** powered by 1 Kraken X60 motor running on 1:48 Gear Ratio
+              - |
+                **Intake Rollers** powered by Kraken X60 motor.
+              - |
+                **Carbon Fiber** kicker rollers
+
+  - Hopper:
+      sections:
+        - Overview:
+            id: hopper_overview
+            displayedNodes: ["montaj yeni v9:1"]
+            facing: W
+            elevation: UPPER
+            side: right
+            features:
+              - |
+                An expandable hopper which makes us intake **more than 65 Fuels**
+              - |
+                3mm polycarbonate plates covering the robot **from 3 sides**, both lightweight and durable against possible impacts during a match 
+              - |
+                The Hopper expands both **out and upwards** when the intake is opened, allowing the robot to store Fuels above the intake. 
+  - Indexer:
+      sections:
+        - Overview:
+            id: indexer_overview
+            displayedNodes: ["indexer v5 ana montaj v16:1"]
+            facing: N
+            elevation: UPPER
+            side: right
+            features:
+              - |
+                Roller Indexer, which lays over the **4mm pocketed bellypan** which can open like a car hood,
+              - |
+                Powered by **1 Kraken X60** motor running on 22:7 gear ratio
+              - |
+                **Gradually decreasing** ratio from the first roller to the last roller of the system. 
+
+  - Magazine:
+      sections:
+        - Overview:
+            id: magazine_overview
+            displayedNodes: ["magazin düzgün montaj v11:1"]
+            facing: SE
+            elevation: EYE
+            side: left
+            features:
+              - |
+                Magazine running on **2 x60 Kraken motors** feeding the fuels one by one
+              - |
+                Have 2 PC rollers for **intaking to the mechanism** running on 1 Kraken X44
+              - |
+                Pulleys on the backplate are powered by a **single 220t double-sided belt** for less friction. 
+
+  - Launcher:
+      sections:
+        - Overview:
+            id: launcher_overview
+            displayedNodes: ["00 Shooter Assembly v7:1"]
+            facing: SW
+            elevation: UPPER
+            side: left
+            features:
+              - |
+                **Hooded shooter** to shoot with more flexibility and an average of 8 bps
+              - |
+                **Hood** powered by Kraken X44, **shooter** running by 2 Kraken X60 motors
+
+  - Electronics:
+      sections:
+        - Overview:
+            id: electronics_overview
+            facing: N
+            elevation: TOP
+            features:
+              - |
+                Our indexer opens like a car hood, allowing us to access our **main electrical components**. We use a custom vision system, and the necessary components for this system, along with the RSL and modem, are stored on a polycarbonate table **on top of our magazine**. Two of the three cameras are positioned **in front of the shooter**, while one is positioned **behind it**.
+
+
+  - Software:
+      sections:
+        - Simulation:
+            id: software_overview
+            facing: S
+            elevation: UPPER
+            features:
+              - |
+                **To prepare our driver team** for competitions and enhance the chemistry between them, we created a simulation system using **AdvantageScope, DriverStation, and Elastic**. In **AdvantageScope**, the team plays the simulation as if it were real life from the driver station perspective, while **Elastic** stores and shows the exact data such as time and which shift we are in. Additionally, using the **driver station**, we simulated both scenarios where we won and lost the autonomous section, preparing our driver team for **any possible situation**.
+        - autonomous:
+            id: autonomous_overview
+            facing: N
+            elevation: UPPER
+            features:
+              - |
+                Created and integrated using **Bline**. During the 20-second autonomous period, our robot follows **one of 20 routines** to score as much fuels as possible. 
