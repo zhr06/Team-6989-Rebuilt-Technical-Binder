@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Dependencies
 node_modules/
 
@@ -27,7 +26,6 @@ assets/models/*.gltf
 # OS artifacts
 .DS_Store
 Thumbs.db
-=======
 # Logs
 logs
 *.log
@@ -171,4 +169,3 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
->>>>>>> 931b7f9737f19a45abc9ed057df066a33ce66022

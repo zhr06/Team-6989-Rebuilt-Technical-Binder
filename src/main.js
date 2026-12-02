@@ -41,10 +41,15 @@ function scrollToIndex(i) {
 
 function updateHints() {
   const i = currentIndex();
+  const atEnd = i === snapTargets.length - 1;
   prevBtn.hidden = i === 0;
-  nextBtn.hidden = i === snapTargets.length - 1;
+  // On the last page the "next" chevron turns into a "back to top" button so
+  // there is always a way out (on phones the "previous" chevron is hidden).
+  nextBtn.classList.toggle("scroll-hint--top", atEnd);
+  nextBtn.setAttribute("aria-label", atEnd ? "Back to top" : "Next section");
+  nextBtn.title = atEnd ? "Back to top" : "";
   prevBtn.onclick = () => scrollToIndex(i - 1);
-  nextBtn.onclick = () => scrollToIndex(i + 1);
+  nextBtn.onclick = () => scrollToIndex(atEnd ? 0 : i + 1);
 }
 
 scrollPane.addEventListener("scroll", updateHints, { passive: true });

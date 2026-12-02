@@ -30,15 +30,14 @@
     <div class="scroll-pane" data-ref="scrollPane">
 
       <div class="notebook-title-page"
-        data-on-intersect__full="$currentSection='';$viewer.dispatchEvent(new CustomEvent('setview',{detail:{facing:'{{facing}}',elevation:'{{elevation}}',displayedNodes:[]}}))">
+        data-on-intersect__full="$currentSection='';$viewerSide='';$viewer.dispatchEvent(new CustomEvent('setview',{detail:{facing:'{{facing}}',elevation:'{{elevation}}',displayedNodes:[]}}))">
         {{#if teamLabel}}<p class="chapter-eyebrow">{{teamLabel}}</p>{{/if}}
         <h1 class="title-page-name">{{logoWordmark}}</h1>
       </div>
 
       <div class="notebook-toc notebook-toc--{{tocSide}}"
         data-on-intersect__half="$viewerSide='{{tocSide}}'"
-        data-on-intersect__full="$currentSection='toc';$viewer.dispatchEvent(new CustomEvent('setview',{detail:{facing:'{{facing}}',elevation:'{{elevation}}',displayedNodes:[]}}));"
-        data-on-intersect__exit="$viewerSide=''"
+        data-on-intersect__full="$currentSection='toc';$viewerSide='{{tocSide}}';$viewer.dispatchEvent(new CustomEvent('setview',{detail:{facing:'{{facing}}',elevation:'{{elevation}}',displayedNodes:[]}}));"
       >
         <div class="toc-card">
           <h2 class="toc-title">Contents</h2>

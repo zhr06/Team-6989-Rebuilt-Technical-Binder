@@ -12,13 +12,29 @@ import { animate } from "animejs";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-// Translate a card so its nearest edge sits at the clock anchor point.
-function cardTransform(dx, dy) {
+// Fractions of the card's width/height to shift it by so its nearest edge sits
+// at the clock anchor point.
+function cardOffset(dx, dy) {
   if (Math.abs(dx) >= Math.abs(dy)) {
-    return dx > 0 ? "translate(0, -50%)" : "translate(-100%, -50%)";
+    return dx > 0 ? [0, -0.5] : [-1, -0.5];
   }
-  return dy > 0 ? "translate(-50%, -100%)" : "translate(-50%, 0%)";
+  return dy > 0 ? [-0.5, -1] : [-0.5, 0];
 }
+
+function clamp(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+// GLTFLoader renames nodes with PropertyBinding.sanitizeNodeName (spaces → "_",
+// ".:/[]" removed), so "Şase v29:1" in the CAD export becomes "Şase_v291" in the
+// scene. Apply the same transform to names coming from the page config so they
+// match; already-sanitized names pass through unchanged.
+function nodeKey(name) {
+  return THREE.PropertyBinding.sanitizeNodeName(String(name ?? ""));
+}
+
+// Gap kept between annotation cards and the edge of the viewer.
+const CARD_MARGIN = 6;
 
 // Return the desaturated, ghosted colour for a dimmed mesh.
 function dimmedColor(orig) {
@@ -93,6 +109,11 @@ class NotebookViewer extends HTMLElement {
       #annotation-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
       #annotation-lines line { stroke: var(--accent, orange); stroke-width: 1.5; stroke-dasharray: 4 3; }
       #annotation-lines circle { fill: var(--accent, orange); }
+      @media (max-width: 600px) {
+        .nb-card { max-width: 128px !important; min-width: 0 !important; padding: 5px 8px !important; }
+        .nb-card-title { font-size: 0.58rem !important; margin-bottom: 2px !important; }
+        .nb-card-body { font-size: 0.62rem !important; line-height: 1.3 !important; }
+      }
     `;
 
     this._canvas = document.createElement("canvas");
@@ -152,12 +173,11 @@ class NotebookViewer extends HTMLElement {
       }
       // Move cards into the SVG foreignObject so they scale with the viewBox
       for (const annotation of this._annotations) {
-        const a = annotation._cachedAnchor;
-        if (!a || !annotation._el || annotation.hasAttribute("hidden")) continue;
-        annotation._el.style.transform = `translate(${a.x}px, ${a.y}px)`;
+        const box = annotation._cachedBox;
+        if (!box || !annotation._el || annotation.hasAttribute("hidden")) continue;
+        annotation._el.style.transform = `translate(${box.left}px, ${box.top}px)`;
         annotation._card.style.left = "0";
         annotation._card.style.top = "0";
-        annotation._card.style.transform = cardTransform(a.dx, a.dy);
         annotation._card.style.boxShadow = "none";
         this._foCardDiv.appendChild(annotation._el);
       }
@@ -172,7 +192,6 @@ class NotebookViewer extends HTMLElement {
     };
     window.addEventListener("beforeprint", this._handleBeforePrint);
     window.addEventListener("afterprint", this._handleAfterPrint);
-    window.addEventListener("beforeprint", this._handleBeforePrint);
 
     this.addEventListener("setview", (e) => this.transitionToView(e.detail));
     this.addEventListener("setstyle", (e) => this.setStyle(e.detail?.style));
@@ -190,7 +209,8 @@ class NotebookViewer extends HTMLElement {
   // Returns the world-space bounding-box center of all meshes under a named node,
   // or null if the node has no meshes.
   _getNodeWorldCenter(nodeName) {
-    const node = this._nodeMap?.get(nodeName);
+    if (!nodeName) return null;
+    const node = this._nodeMap?.get(nodeKey(nodeName));
     if (!node) return null;
     const box = new THREE.Box3();
     node.traverse((ch) => { if (ch.isMesh) box.expandByObject(ch); });
@@ -233,6 +253,7 @@ class NotebookViewer extends HTMLElement {
   transitionToView(view) {
     if (!this.currentModel) return;
     const { facing = "N", elevation = "MIDDLE", displayedNodes = [] } = view;
+    this._lastView = { facing, elevation, displayedNodes };
 
     this._setNodeVisibility(displayedNodes);
 
@@ -250,7 +271,7 @@ class NotebookViewer extends HTMLElement {
 
     const azimuth = FACING_AZIMUTH[facing] ?? 0;
     const polar = ELEVATION_POLAR[elevation] ?? Math.PI / 2;
-    const r = radius * 2.5;
+    const r = this._fitDistance(radius);
 
     const targetPos = new THREE.Vector3(
       center.x + r * Math.sin(polar) * Math.sin(azimuth),
@@ -266,6 +287,16 @@ class NotebookViewer extends HTMLElement {
     } else {
       this._animateCamera(targetPos, center);
     }
+  }
+
+  // Camera distance that keeps a sphere of `radius` inside the frame on both
+  // axes. The old fixed 2.5× radius only accounted for the vertical FOV, so on
+  // a portrait screen (narrow horizontal FOV) the robot spilled off the sides.
+  _fitDistance(radius) {
+    const vfov = THREE.MathUtils.degToRad(this.camera.fov);
+    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.camera.aspect);
+    const fov = Math.min(vfov, hfov);
+    return Math.max(radius * 2.5, (radius / Math.sin(fov / 2)) * 1.15);
   }
 
   showMeshes(nodes = []) {
@@ -370,9 +401,48 @@ class NotebookViewer extends HTMLElement {
   }
 
   _setupControls() {
-    this.controls = new OrbitControls(this.camera, this._canvas);
-    this.controls.enableDamping = true;
-    this.controls.addEventListener("change", () => this._requestRender());
+    const c = new OrbitControls(this.camera, this._canvas);
+    this.controls = c;
+    const coarse = window.matchMedia?.("(pointer: coarse)").matches;
+    c.enableDamping = true;
+    c.dampingFactor = 0.08;
+    // OrbitControls scales rotation by the canvas height, which made small /
+    // touch screens spin far too fast.
+    c.rotateSpeed = coarse ? 0.5 : 0.7;
+    c.zoomSpeed = 0.6;
+    // Pan slides the view sideways while keeping the viewing angle:
+    // middle or right mouse button on desktop, two-finger drag on touch
+    // (pinching with two fingers still zooms). The wheel still zooms.
+    c.enablePan = true;
+    c.screenSpacePanning = true;
+    c.panSpeed = coarse ? 0.8 : 1;
+    c.mouseButtons = {
+      LEFT: THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.PAN,
+      RIGHT: THREE.MOUSE.PAN,
+    };
+    c.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+    c.addEventListener("change", () => {
+      this._clampPan();
+      this._requestRender();
+    });
+    // If the user grabs the robot during a section transition, let them win
+    // instead of fighting the camera animation.
+    c.addEventListener("start", () => this._camAnim?.pause());
+  }
+
+  // Keep the orbit target within the model's bounding sphere so panning can't
+  // push the robot completely out of frame. Camera and target move together,
+  // so the viewing angle is preserved.
+  _clampPan() {
+    if (!this.currentModel) return;
+    const offset = this.controls.target.clone().sub(this._modelCenter);
+    const max = this._modelRadius;
+    if (offset.length() <= max) return;
+    const corrected = offset.setLength(max).add(this._modelCenter);
+    const shift = corrected.sub(this.controls.target);
+    this.controls.target.add(shift);
+    this.camera.position.add(shift);
   }
 
   _loadModel(src) {
@@ -446,6 +516,9 @@ class NotebookViewer extends HTMLElement {
 
       this.scene.add(this.currentModel);
       this.controls.target.copy(this._modelCenter);
+      // Keep zoom within a range where the robot stays recognisable.
+      this.controls.minDistance = this._modelRadius * 0.15;
+      this.controls.maxDistance = this._modelRadius * 8;
       this._applyStyle();
       this._annotations.forEach((a) => this._attachAnnotationToScene(a));
       this.transitionToView({
@@ -518,9 +591,10 @@ class NotebookViewer extends HTMLElement {
     if (!this.currentModel) return;
     if (displayedNodes.length === 0) { this._undimAll(); return; }
 
+    const wanted = new Set(displayedNodes.map(nodeKey));
     const activeMeshes = new Set();
     this.currentModel.traverse((c) => {
-      if (displayedNodes.includes(c.name))
+      if (wanted.has(c.name))
         c.traverse((ch) => { if (ch.isMesh) activeMeshes.add(ch); });
     });
 
@@ -856,22 +930,33 @@ class NotebookViewer extends HTMLElement {
       );
 
       // Card lives in the CSS2DObject (positioned at targetPos); offset by the delta
-      // to reach the clock anchor outside the visible-node bounding box.
-      if (annotation._card) {
-        annotation._card.style.left = `${anchor.x - targetPos.x}px`;
-        annotation._card.style.top = `${anchor.y - targetPos.y}px`;
-        annotation._card.style.transform = cardTransform(anchor.dx, anchor.dy);
+      // to reach the clock anchor outside the visible-node bounding box. The card
+      // box is clamped inside the viewer so it never ends up off-screen on narrow
+      // displays, and the leader line ends at the nearest point of the card.
+      let endX = anchor.x;
+      let endY = anchor.y;
+      const card = annotation._card;
+      if (card) {
+        const cw = card.offsetWidth;
+        const ch = card.offsetHeight;
+        const [fx, fy] = cardOffset(anchor.dx, anchor.dy);
+        const left = clamp(anchor.x + fx * cw, CARD_MARGIN, Math.max(CARD_MARGIN, w - cw - CARD_MARGIN));
+        const top = clamp(anchor.y + fy * ch, CARD_MARGIN, Math.max(CARD_MARGIN, h - ch - CARD_MARGIN));
+        card.style.left = `${left - targetPos.x}px`;
+        card.style.top = `${top - targetPos.y}px`;
+        card.style.transform = "none";
+        endX = clamp(anchor.x, left, left + cw);
+        endY = clamp(anchor.y, top, top + ch);
+        // Cache for print: beforeprint moves cards into SVG foreignObject here
+        annotation._cachedBox = { left, top };
       }
-
-      // Cache for print: beforeprint moves cards into SVG foreignObject at these coords
-      annotation._cachedAnchor = anchor;
 
       dot.setAttribute("cx", String(targetPos.x));
       dot.setAttribute("cy", String(targetPos.y));
       line.setAttribute("x1", String(targetPos.x));
       line.setAttribute("y1", String(targetPos.y));
-      line.setAttribute("x2", String(anchor.x));
-      line.setAttribute("y2", String(anchor.y));
+      line.setAttribute("x2", String(endX));
+      line.setAttribute("y2", String(endY));
       line.style.display = dot.style.display = "";
     }
   }
@@ -879,6 +964,7 @@ class NotebookViewer extends HTMLElement {
   _resize() {
     const w = this.clientWidth || 800;
     const h = this.clientHeight || 600;
+    const prevAspect = this._fittedAspect;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     // Pass false so Three.js doesn't write inline px styles that override the
@@ -888,6 +974,17 @@ class NotebookViewer extends HTMLElement {
     this._css2dRenderer.setSize(w, h);
     this._lastCamPos = null; // force annotation lines to recompute screen positions
     this._requestRender();
+
+    // Re-frame the current view when the shape of the viewer really changes
+    // (e.g. phone rotated). Small changes such as a mobile address bar
+    // showing/hiding are ignored so the camera doesn't jump while scrolling.
+    const aspect = w / h;
+    if (prevAspect === undefined) {
+      this._fittedAspect = aspect;
+    } else if (Math.abs(aspect - prevAspect) / prevAspect > 0.15) {
+      this._fittedAspect = aspect;
+      if (this.currentModel && this._lastView) this.transitionToView(this._lastView);
+    }
   }
 
 }

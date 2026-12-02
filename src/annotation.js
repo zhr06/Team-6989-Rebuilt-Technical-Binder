@@ -44,6 +44,7 @@ class NotebookAnnotation extends HTMLElement {
       "position:absolute;width:0;height:0;overflow:visible;pointer-events:none;";
 
     this._card = document.createElement("div");
+    this._card.className = "nb-card";
     this._card.style.cssText = [
       "position:absolute",
       "background:var(--bg,#f0ebe4)",
@@ -51,6 +52,7 @@ class NotebookAnnotation extends HTMLElement {
       "border-left:3px solid var(--accent,orange)",
       "border-radius:3px",
       "padding:8px 12px",
+      "width:max-content",
       "max-width:180px",
       "min-width:100px",
       "pointer-events:auto",
@@ -60,10 +62,12 @@ class NotebookAnnotation extends HTMLElement {
     ].join(";");
 
     this._titleEl = document.createElement("div");
+    this._titleEl.className = "nb-card-title";
     this._titleEl.style.cssText =
       "font-weight:700;font-size:0.7rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--accent-text,#8b5e00);margin-bottom:4px;";
 
     this._bodyEl = document.createElement("div");
+    this._bodyEl.className = "nb-card-body";
     this._bodyEl.style.cssText =
       "font-size:0.75rem;color:var(--text,#1a1a1a);line-height:1.4;";
 
